@@ -1,74 +1,117 @@
-# Exercice — Prise en main de l'application "Petites annonces"
-**Sujet** (module **324**) : Nodejs et application multi-tiers
+# Exercice — Prise en main de l'application « Petites annonces »
 
-**Resources** : Les sources fournies dans ce répertoire
+**Sujet** (module **324**) : Node.js et application multi-tiers
 
-**Modalité** : Individuel
+**Ressources** : les sources fournies dans ce répertoire
+
+**Modalité** : individuel
+
+**Durée indicative** : 60 minutes
 
 ---
+
 ## Objectifs
-- Rappel sur l'architecture client/serveur avec nodejs vue lors des modules 294 et 295.
-- Utilisation de Docker pour l'environnement de développement local.
 
----
+- Se rappeler l'architecture client/serveur avec Node.js vue dans les modules 294 et 295
+- Utiliser Docker comme environnement de développement local
+
 ## Contexte
-Le code source d'une application de gestion des petites annonces vous est fourni. Il s'agit de faire fonctionner cette application sur votre poste local au moyen de conteneurs Docker. 
 
----
-## Consigne
-Définissez trois conteneurs Docker pour cette application :
-1. Un conteneur pour le backend.
-2. Un conteneur pour le frontend
-3. Un conteneur avec la base de données MySQL. 
+Le code source d'une application de gestion de petites annonces vous est fourni. C'est le **point de départ de votre projet**. Vous allez la faire fonctionner sur votre poste avec trois conteneurs.
 
-Utilisez docker-compose pour cela !
-
-## Les étapes
-Création du fichier **Dockerfile** pour le backend :
-- Créez le fichier *Dockerfile* dans le répertoire */backend*.
-- Cette image sera basée sur l'image Docker *node:18-alpine*.
-- Copiez le fichier package.json sur l'image.
-- Exécutez la commande *npm install*.
-- Copiez tous les fichier sur le conteneur (attention à avoir définir le répertoire de travail à */usr/src/app*).
-- Définissez les commandes démmarage *node ./src/server.js*
-
-Tester le build et le run de l'image !
-
-*Pour tester :*
-``` shell
-docker build -t petitesannonces-backend .
-docker run -p 3000:3000 petitesannonces-backend
+```mermaid
+flowchart LR
+  N[Navigateur] -->|localhost:8080| F[frontend<br/>nginx]
+  N -->|localhost:3000| B[backend<br/>Node.js]
+  B -->|db:3306| D[(db<br/>MySQL)]
 ```
 
-Création du fichier **Dockerfile** pour le frontend :
-- Créez le fichier *Dockerfile* dans le répertoire */frontend*.
-- Cette image sera basée sur l'image Docker *nginx:alpine*.
-- Copiez tous les fichiers dans le répertoire */usr/share/nginx/html* de l'image Docker.
+> Remarquez les deux flèches qui partent du navigateur. Le frontend est du JavaScript **exécuté dans le navigateur** : c'est lui qui appelle le backend, pas le conteneur nginx.
 
-Création du fichier **docker-compose.yml** qui contiendra le serveur frontend, le serveur backend et le serveur MySQL.
-- Créez le fichier docker-compose.yml à la racine du projet.
-- Déclarez un service backend avec les éléments suivants :
-    -  Faites référence au build Docker qui se trouve sur ./backend.
-    - Mappez le port 3000 sur le port local 3000.
-- Déclarez un service db avec les éléments suivants :
-    - Le service est basé sur l'image mysql:8.0.
-    - Mappez le port 3006 sur le port local 3006.
-    - Déclarez un volume pour mapper *db_data:/var/lib/data*. Le volume db_data est à définir à la fin du fichier.
-    - Déclarez un volume pour mapper *./db/init_db.sql:/docker-entrypoint-initdb.d/init_db.sql:ro*. Cela permettra d'initialiser automatiquement la base de données !
-- Pour ces deux services, vous aurez besoin des variables d'environnement listées ci-dessous. Dans un premier temps, nous mettrons les valeurs de ces variables directement dans le fichier YML mais nous verrons plus tard comment éviter cela.
-    - MYSQL_DATABASE: db_annonces
-    - MYSQL_USER: appuser
-    - MYSQL_PASSWORD: userpwd
-- De plus, pour le service backend, vous aurez encore besoin de la variable d'environnement :
-    - MYSQL_HOST: db
-- Et pour le service db, vous aurez encore besoin de la variable d'environnement :
-    - MYSQL_ROOT_PASSWORD: rootpassword
-- Déclarez encore un service frontend avec les éléments suivants :
-    - Faites référence au build Docker qui se trouve sur *./frontend*
-    - Mapper le port 8080 sur le port local 80
+---
 
-Vous pouvez démarrer le service (commande docker-compose up) et, si tout va bien, vous devriez pouvoir accéder au backend :
-![alt text](./docs/frontend.png)
+## 1. Le Dockerfile du backend
 
-Testez ensuite le frontend :
-![alt text](./docs/backend.png)
+Créez `backend/Dockerfile` :
+
+- image de base : `node:24-alpine`
+- répertoire de travail : `/usr/src/app`
+- copiez `package.json` et `package-lock.json`, puis installez les dépendances avec `npm ci`
+- copiez ensuite tous les autres fichiers
+- commande de démarrage : `node ./src/server.js`
+
+Créez aussi `backend/.dockerignore` avec la ligne `node_modules`.
+
+Testez, depuis le dossier `backend` :
+
+```shell
+docker build -t petitesannonces-backend .
+docker run --rm -p 3000:3000 petitesannonces-backend
+```
+
+**Résultat attendu** : `Server is running on port 3000`. L'adresse `/annonces/read` renvoie encore une erreur, c'est normal : il n'y a pas de base de données.
+
+## 2. Le Dockerfile du frontend
+
+Créez `frontend/Dockerfile` :
+
+- image de base : `nginx:alpine`
+- copiez tous les fichiers dans `/usr/share/nginx/html`
+
+## 3. Le fichier docker-compose.yml
+
+Créez `docker-compose.yml` à la racine, avec trois services.
+
+| | `backend` | `frontend` | `db` |
+| --- | --- | --- | --- |
+| Source | build de `./backend` | build de `./frontend` | image `mysql:8.4` |
+| Port du poste → conteneur | 3000 → 3000 | 8080 → 80 | 3306 → 3306 |
+
+**Volumes du service `db`**
+
+- `db_data:/var/lib/mysql` conserve les données. Déclarez `db_data` à la fin du fichier.
+- `./backend/db/init_db.sql:/docker-entrypoint-initdb.d/init_db.sql:ro` initialise la base.
+
+**Variables d'environnement**
+
+| Variable | Valeur | `backend` | `db` |
+| --- | --- | :---: | :---: |
+| `MYSQL_DATABASE` | `db_annonces` | ✅ | ✅ |
+| `MYSQL_USER` | `appuser` | ✅ | ✅ |
+| `MYSQL_PASSWORD` | `userpwd` | ✅ | ✅ |
+| `MYSQL_HOST` | `db` | ✅ | |
+| `MYSQL_ROOT_PASSWORD` | `rootpassword` | | ✅ |
+
+Dans un premier temps, écrivez ces valeurs directement dans le fichier. Vous verrez plus tard comment l'éviter.
+
+> **Question 1.** Pourquoi `MYSQL_HOST` vaut-il `db`, et pas `localhost` ?
+
+---
+
+## 4. Vérifier
+
+```shell
+docker compose up --build
+```
+
+MySQL a besoin d'environ 30 secondes au premier démarrage.
+
+Le backend, sur <http://localhost:3000/annonces/read> :
+
+![Réponse JSON du backend](./docs/frontend.png)
+
+Le frontend, sur <http://localhost:8080> :
+
+![Page des petites annonces](./docs/backend.png)
+
+> ⚠️ `init_db.sql` n'est exécuté que si la base est **vide**. Après une modification de ce fichier, recréez la base avec `docker compose down -v`, puis `docker compose up --build`. Cela **efface** les données locales.
+
+## 5. Explorer le code
+
+L'application est volontairement incomplète. Cherchez la réponse dans le code :
+
+1. Quelles routes le backend propose-t-il ? Lesquelles le frontend essaie-t-il d'appeler ?
+2. Que se passe-t-il quand on clique sur « Supprimer » ? Pourquoi ?
+3. Quelle erreur apparaît dans la console du navigateur au chargement de la page ? D'où vient-elle ?
+
+Notez vos réponses : elles donnent de bonnes idées de user stories pour le projet.

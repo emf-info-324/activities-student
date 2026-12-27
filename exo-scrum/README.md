@@ -1,11 +1,13 @@
 # Exercice de rappel — Scrum
 **Sujet** (module **324**) : EPIC / User Stories / Definition Of Done (réactivation)
 
-**Resources** : Les présentations du module 306
+**Ressources** : Les présentations du module 306
 
-**Modalité** : Par groupe de 2 (ou 3)
+**Modalité** : par groupe de 3
 
-La méthodologie SCRUM a déjà été abordé en détail lors du module 306. Il s'agit ici de faire un rappel, en particulier les notions de User Story et de Definition Of Done.
+**Durée indicative** : 90 minutes pour les parties 1 à 5, puis 10 minutes pour la partie 6 après la présentation sur le MVP
+
+La méthodologie Scrum a déjà été abordée en détail lors du module 306. Il s'agit ici de faire un rappel, en particulier les notions de User Story et de Definition Of Done.
 
 ---
 ## Objectifs
@@ -21,7 +23,7 @@ La méthodologie SCRUM a déjà été abordé en détail lors du module 306. Il 
 ## Contexte
 Vous travaillez en équipe Scrum sur une application web de gestion de bibliothèque.
 
-Par groupe de 3 réalisez une présentation PowerPoint qui reprend les livrables attendus dans les parties ci-dessous.
+Par groupe de 3, réalisez une présentation PowerPoint qui reprend les livrables attendus dans les parties ci-dessous.
 
 ---
 ## Partie 1 – Identification des EPICs
@@ -34,7 +36,7 @@ Rappel, un EPIC doit :
 - être exprimé du point de vue du produit, pas de la technique,
 - pouvoir être découpé en plusieurs User Stories.
 
-Exemple (indicatif) : Gestion du catalogue de livre
+Exemple (indicatif) : Gestion du catalogue de livres
 
 ### Livrable attendu
 Liste des EPICs avec 1 phrase descriptive par EPIC.
@@ -50,7 +52,7 @@ Chaque User Story doit :
 - apporter une valeur métier claire,
 - être compréhensible et testable.
 
-Les critères d'acceptation doivent être rédiger avec la méthode **Gherkin** (Etant donné ... Quand je ... Alors ...).
+Les critères d'acceptation doivent être rédigés avec la méthode **Gherkin** (Etant donné ... Quand je ... Alors ...).
 
 ### Livrable attendu
 Pour chaque User Story :
@@ -69,8 +71,8 @@ Indiquez s’il s’agit d’un EPIC, d’une User Story valide ou d’un élém
 1. « Améliorer la gestion des livres »
 
 ### Livrable attendu
-Pour chaque éléments :
-- L'indication s'il s'agit un EPIC, d’une User Story valide ou d’un élément incorrect.
+Pour chaque élément :
+- L'indication s'il s'agit d'un EPIC, d’une User Story valide ou d’un élément incorrect.
 - La justification dans le cas où il s'agit d'un élément incorrect.
 
 ---
@@ -79,7 +81,7 @@ Pour chaque éléments :
 Définissez **UNE** Definition of Done commune applicable à toutes les User Stories du projet.
 
 ### Livrable attendu
-Une checklist claire et partagée, des points à vérifier lorsqu'une User Story est considérée comme terminée.
+Une checklist claire et partagée, des points à vérifier **avant** de considérer une User Story comme terminée.
 
 ---
 ## Partie 5 – Questions additionnelles 
@@ -90,4 +92,17 @@ Répondez aux questions en argumentant et en justifiant vos éléments.
 1. Qui est responsable du respect de la Definition of Done ?
 
 ### Livrable attendu
-Une réponse et sa justification pour chacune des définitions.
+Une réponse et sa justification pour chacune des questions.
+
+---
+## Partie 6 – Délimiter le MVP
+*À faire après la présentation sur le MVP.*
+
+Le **MVP** est la version la plus simple d'un produit qui apporte déjà une vraie valeur à ses utilisateurs, et dont les retours guident la suite (voir la [guideline du projet](../Project-Guideline/README.md#ce-que-lon-entend-par-mvp)).
+
+### Consigne
+Reprenez vos EPICs et vos User Stories, et décidez pour chacun s'il fait partie du MVP.
+
+### Livrable attendu
+- Un tableau avec chaque EPIC et chaque User Story, la mention « MVP » ou « plus tard », et une justification en une phrase.
+- La réponse à cette question : si vous ne livriez que ce MVP, un utilisateur pourrait-il déjà s'en servir ?

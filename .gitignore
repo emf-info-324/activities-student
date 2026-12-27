@@ -1,0 +1,15 @@
+# Dépendances : elles se réinstallent avec « npm ci »
+node_modules/
+
+# Données locales de mini-notes
+exo-docker/app/data/
+
+# Système et éditeurs
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Accès au cluster : ne jamais les versionner
+kubeconfig*
+*.kubeconfig

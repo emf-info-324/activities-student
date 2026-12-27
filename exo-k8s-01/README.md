@@ -1,243 +1,236 @@
-Voici le texte corrigé (orthographe, accents et quelques accords), sans modification de fond ni de structure :
+# Exercice Kubernetes 1 — Premiers pas
+
+**Sujet** (module **324**) : kubectl, Pod et Deployment
+
+**Modalité** : individuel, chacun sur son poste
+
+**Durée indicative** : 110 minutes, accès au cluster compris
 
 ---
 
-# Exercice Kubernetes — Débutant
+## Objectifs
 
-## Étape 0 - Installation et configuration (kubectl + kubeconfig)
+- Se connecter à un cluster Kubernetes avec `kubectl`
+- Créer un Pod, l'observer et le supprimer
+- Déployer mini-notes avec un **Deployment** et voir Kubernetes réparer, multiplier et mettre à jour l'application
 
-Objectif : installer `kubectl` sous Windows et configurer l'accès au cluster via un fichier kubeconfig (fourni).
+### Valeurs à remplacer
 
-1. Installer kubectl avec winget (via console powershell)
+| Valeur | Signification | Où la trouver |
+| --- | --- | --- |
+| `<NAMESPACE>` | Votre namespace | Enseignant |
+| `<REGISTRE>` | Adresse du registre d'images | Enseignant |
+| `<EQUIPE>` | Nom court de votre équipe, le même que dans exo-ci | Vous |
+| `<TAG>` | Tag de votre image mini-notes | Onglet *Actions* de votre dépôt |
+
+> Si vous partagez un namespace à plusieurs, ajoutez votre prénom aux noms des ressources, par exemple `mini-notes-lea`.
+
+---
+
+## Étape 0 — Installation et accès au cluster (20 minutes)
+
+1. Installez `kubectl` depuis PowerShell :
 
 ```powershell
 winget install -e --id Kubernetes.kubectl
 kubectl version --client
 ```
 
-Attendu : affichage de la version client de kubectl.
-
-2. Créer le dossier `.kube` et copier le kubeconfig fourni
-   Pourquoi : `kubectl` lit par défaut `%USERPROFILE%\.kube\config`.
+2. Créez le dossier `.kube` et placez-y le fichier kubeconfig fourni, **renommé en `config`, sans extension** :
 
 ```powershell
 mkdir $env:USERPROFILE\.kube
-# Copiez/renommez le fichier kubeconfig fourni en :
-# %USERPROFILE%\.kube\config
+# Fichier attendu : %USERPROFILE%\.kube\config
 ```
 
-Attendu : le fichier `config` existe dans `%USERPROFILE%\.kube`.
+> Le kubeconfig est une **clé d'accès**. Ne le versionnez pas et ne l'envoyez à personne.
 
-3. (Optionnel) Définir la variable d'environnement KUBECONFIG
-   Utile si le fichier n'est pas au chemin par défaut.
-
-```powershell
-$env:KUBECONFIG = "$env:USERPROFILE\.kube\config"
-```
-
-4. Vérifier la connexion au cluster
-
-```powershell
-kubectl get nodes
-```
-
-Attendu : une liste de nodes au statut `Ready`.
-
-## Étape 1 - Pod
-
-Objectif : créer et explorer un Pod nginx, et y accéder en local.
-Un Pod est la plus petite unité déployable dans Kubernetes : il regroupe un ou plusieurs containers qui partagent le réseau (IP/ports) et des volumes.
-
-Idée générale : vous allez d'abord vérifier que le cluster répond, isoler votre travail dans un namespace, créer un Pod de deux manières (impérative puis déclarative), observer son état, puis exposer temporairement son port en local.
-
-1. Vérifier le cluster
-   Listez les nodes (worker nodes) disponibles
-   Affichez tous les namespaces existants
+3. Vérifiez la connexion, puis choisissez votre namespace pour toutes les commandes suivantes :
 
 ```bash
 kubectl get nodes
-kubectl get ns
+kubectl config set-context --current --namespace=<NAMESPACE>
+kubectl get pods
 ```
 
-Attendu : une liste de nodes au statut `Ready` et une liste de namespaces (`default`, `kube-system`, etc.).
+**Résultat attendu** : des nœuds `Ready`, puis `No resources found in <NAMESPACE> namespace.`
 
-2. Seulement si vous n'avez pas de namespace attribué, Créer un namespace (si nécessaire) 
-   Pourquoi : un namespace isole des ressources et évite les conflits de noms avec d'autres exercices.
+Un **namespace** regroupe et isole des ressources. Deux équipes peuvent avoir chacune une application `mini-notes` sans conflit.
+
+---
+
+## Étape 1 — Un Pod (25 minutes)
+
+Un **Pod** est la plus petite unité que Kubernetes déploie. Il contient un conteneur, parfois plusieurs, qui partagent la même adresse IP.
+
+1. Lancez un Pod avec une image publique de démonstration, en une commande :
 
 ```bash
-kubectl create ns my-ns
+kubectl run hello --image=nginxdemos/hello
+kubectl get pods
 ```
 
-Attendu : `namespace/my-ns created` (ou un message indiquant qu'il existe déjà).
+C'est l'approche **impérative** : rapide pour un essai, mais rien ne garde la trace de ce que vous avez fait.
 
-3. Lancer rapidement un Pod (approche impérative avec kubectl run)
-   Pourquoi : l'approche impérative est utile pour tester vite, mais elle est moins reproductible que le YAML.
-
-*** A partir d'ici remplacer "my-ns" par le nom de votre namespace si il est différent ***
-```bash
-kubectl run nginx --image=nginxdemos/hello --restart=Never -n my-ns
-kubectl get pods -n my-ns
-```
-
-Attendu : un Pod `nginx` au statut `Running` (ou `ContainerCreating` pendant le démarrage).
-
-4. Créer un manifest YAML (pod.yml) — utiliser la doc pour comprendre les champs
-   Pourquoi : la déclaration YAML est la méthode standard en Kubernetes, versionnable et reproductible.
+2. Faites la même chose de façon **déclarative**. Fichier `pod.yml` :
 
 ```yaml
 apiVersion: v1
 kind: Pod
 metadata:
-  name: nginxhello
-  namespace: my-ns
+  name: hello-yaml
 spec:
   containers:
-  - name: nginxhello
-    image: nginxdemos/hello
-    ports:
-    - containerPort: 80
+    - name: hello
+      image: nginxdemos/hello
+      ports:
+        - containerPort: 80
 ```
-
-5. Appliquer le manifest
-   Pourquoi : kubectl compare l'état désiré (YAML) avec l'état actuel du cluster et applique les changements.
 
 ```bash
 kubectl apply -f pod.yml
 ```
 
-Attendu : `pod/nginxhello created` (ou `configured` si le Pod existait déjà).
+Vous décrivez l'**état désiré**, Kubernetes se charge de l'atteindre. Ce fichier peut être versionné dans Git.
 
-6. Vérifier et décrire le Pod
-   Pourquoi : `get` donne l'état global, `describe` montre les détails et événements, `logs` affiche la sortie du container.
-
-```bash
-kubectl get pods -n my-ns
-kubectl describe pod nginxhello -n my-ns
-kubectl logs nginxhello -n my-ns
-```
-
-Attendu : `get` montre `nginxhello` en `Running`, `describe` affiche les événements de démarrage, `logs` montre la page de démo nginx.
-
-7. Accéder à l'application depuis votre machine (port-forward)
-   Pourquoi : le port-forward crée un tunnel local vers un port du Pod sans exposer de service public.
+3. Observez le Pod. Ces trois commandes vous serviront à chaque problème :
 
 ```bash
-kubectl port-forward pod/nginxhello 8080:80 -n my-ns
-# accès via navigateur à http://localhost:8080
+kubectl get pods                 # quel est l'état ?
+kubectl describe pod hello-yaml  # que s'est-il passé ? (voir Events, tout en bas)
+kubectl logs hello-yaml          # que dit l'application ?
 ```
 
-Attendu : la commande reste ouverte avec `Forwarding from 127.0.0.1:8080`, et ce lien renvoie la page de démo.
-CTRL + C pour terminer le port-forwarding.
-
-8. Nettoyage
-   Pourquoi : supprimer les ressources évite les coûts inutiles et garde le cluster propre. Gardez le namespace pour l'étape Deployment.
+4. Ouvrez un tunnel entre votre poste et le Pod :
 
 ```bash
-kubectl delete pod nginxhello -n my-ns
-kubectl delete pod nginx -n my-ns   # si créé avec kubectl run
+kubectl port-forward pod/hello-yaml 8080:80
 ```
 
-Attendu : `pod/nginxhello deleted` et `pod/nginx deleted` si présent.
+Ouvrez <http://localhost:8080>, puis arrêtez avec CTRL + C.
 
-## Étape 2 - Deployment
-
-Objectif : remplacer le Pod « nu » par un Deployment.
-Un Deployment maintient le nombre désiré de Pods et permet le rescheduling automatique si un Pod tombe (ou si un nœud disparaît).
-
-1. Supprimer les anciens Pods
-   Pourquoi : un Deployment gère ses propres Pods, on repart d'un état propre.
+5. Supprimez les deux Pods :
 
 ```bash
-kubectl delete pod nginxhello -n my-ns
-kubectl delete pod nginx -n my-ns   # si créé avec kubectl run
+kubectl delete pod hello hello-yaml
+kubectl get pods
 ```
 
-Attendu : `pod/... deleted` (ou un message indiquant qu'ils n'existent pas).
+> **Question 1.** Les Pods sont-ils revenus ? Que se passerait-il si un nœud tombait en panne à 3 heures du matin ?
 
-2. Créer un manifest YAML (deploy.yml) — utiliser la doc pour comprendre les champs
-   Pourquoi : le Deployment décrit l'état désiré et le ReplicaSet gère automatiquement les Pods.
+---
+
+## Étape 2 — Accéder au registre privé (10 minutes)
+
+Votre image mini-notes est sur un registre privé. Kubernetes a besoin d'identifiants pour la télécharger. Vérifiez d'abord si le secret existe déjà :
+
+```bash
+kubectl get secret acr-pull
+```
+
+S'il n'existe pas, créez-le avec les identifiants de l'enseignant (une seule ligne) :
+
+```bash
+kubectl create secret docker-registry acr-pull --docker-server=<REGISTRE> --docker-username=<utilisateur> --docker-password=<mot-de-passe>
+```
+
+---
+
+## Étape 3 — Déployer mini-notes avec un Deployment (45 minutes)
+
+Un **Deployment** maintient le nombre de Pods demandé. Si un Pod disparaît, il en crée un autre.
+
+1. Fichier `deployment.yml` :
 
 ```yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: nginxhello-deploy
-  namespace: my-ns
+  name: mini-notes
 spec:
-  replicas: 1
+  replicas: 1 # nombre de Pods souhaité
   selector:
     matchLabels:
-      app: nginxhello
-  template:
+      app: mini-notes # le Deployment gère les Pods qui portent ce label
+  template: # modèle des Pods à créer
     metadata:
       labels:
-        app: nginxhello
+        app: mini-notes
     spec:
+      imagePullSecrets:
+        - name: acr-pull
       containers:
-      - name: nginxhello
-        image: nginxdemos/hello
-        ports:
-        - containerPort: 80
+        - name: mini-notes
+          image: <REGISTRE>/mini-notes-<EQUIPE>:<TAG>
+          ports:
+            - containerPort: 3000
 ```
-
-3. Appliquer le Deployment
 
 ```bash
-kubectl apply -f deploy.yml
-kubectl get deploy -n my-ns
-kubectl get pods -n my-ns
+kubectl apply -f deployment.yml
+kubectl get deploy,rs,pods --show-labels
 ```
 
-Attendu : `deployment.apps/nginxhello-deploy created` et un Pod géré par un ReplicaSet en `Running`.
+**Résultat attendu** : un Deployment, un ReplicaSet et un Pod `Running`.
 
-4. Vérifier les labels du Pod créé par le Deployment
-   Les labels lient le Deployment / ReplicaSet aux Pods.
+> Pod en `ImagePullBackOff` ? Lisez les événements avec `kubectl describe pod <pod>`. C'est presque toujours le tag ou le secret `acr-pull`.
+
+2. Ouvrez l'application, puis arrêtez le tunnel :
 
 ```bash
-kubectl get pod <pod-name> -n <namespace> --show-labels
+kubectl port-forward deploy/mini-notes 8080:3000
 ```
 
-Attendu : les labels incluent `app=nginxhello`.
+La ligne « Servi par » en bas de la page donne le nom du Pod.
 
-5. Expérimenter les réplicas (par modification du YAML)
-   Modifier le champ `replicas` dans le manifest est la méthode déclarative et versionnable.
-
-* Ouvrez `deploy.yml` et changez `replicas: 1` en `replicas: 3` (ou la valeur souhaitée).
-* Puis appliquez le manifest :
+3. **Réparation automatique.** Supprimez le Pod et regardez tout de suite :
 
 ```bash
-kubectl apply -f deploy.yml
-kubectl get deploy nginxhello-deploy -n my-ns
-kubectl get pods -n my-ns
+kubectl delete pod -l app=mini-notes
+kubectl get pods
 ```
 
-* Observer : le ReplicaSet crée ou supprime des Pods pour atteindre le nombre désiré.
+**Résultat attendu** : un nouveau Pod, avec un autre nom.
 
-6. Tester le rescheduling automatique
-   Supprimez un Pod et observez le remplacement automatique.
+4. **Montée en charge.** Passez `replicas` à `3` dans `deployment.yml`, puis :
 
 ```bash
-kubectl delete pod <pod-name> -n my-ns
-kubectl get pods -n my-ns
+kubectl apply -f deployment.yml
+kubectl get pods -o wide
 ```
 
-Attendu : un nouveau Pod apparaît avec un nom différent, puis passe en `Running`.
+> **Question 2.** Sur quels nœuds tournent vos trois Pods ? Quel est l'intérêt ?
 
-7. Accéder à l'application depuis votre machine (port-forward)
+5. **Mise à jour sans coupure.** Changez le titre de mini-notes par une Pull Request, laissez la CI produire une nouvelle image, puis mettez le nouveau tag dans `deployment.yml` :
 
 ```bash
-kubectl port-forward deploy/nginxhello-deploy 8080:80 -n my-ns
-# accès via navigateur à http://localhost:8080
+kubectl apply -f deployment.yml
+kubectl rollout status deploy/mini-notes
+kubectl rollout history deploy/mini-notes
 ```
 
-Attendu : `Forwarding from 127.0.0.1:8080` et la page de démo en retour.
-
-8. Nettoyage
+6. **Retour en arrière.** La nouvelle version a un problème ? Revenez à la précédente :
 
 ```bash
-kubectl delete deploy nginxhello-deploy -n my-ns
+kubectl rollout undo deploy/mini-notes
+kubectl get deploy mini-notes -o wide
 ```
 
-Attendu : `deployment.apps/nginxhello-deploy deleted`.
+> **Question 3.** Après cette commande, votre fichier `deployment.yml` décrit-il encore ce qui tourne sur le cluster ? C'est exactement le problème qu'Argo CD résout.
 
-Consignes : exécuter chaque commande, observer les sorties et lire la section correspondante de la documentation Kubernetes si un concept n'est pas clair (Pod, Deployment, ReplicaSet, labels, port-forward, describe).
+---
+
+## Nettoyage
+
+```bash
+kubectl delete -f deployment.yml
+```
+
+Gardez le secret `acr-pull` : il sert dans [exo-k8s-02](../exo-k8s-02/README.md).
+
+## Pour conclure (10 minutes)
+
+- [ ] Je sais expliquer la différence entre un Pod et un Deployment
+- [ ] Je sais trouver pourquoi un Pod ne démarre pas
+- [ ] Je sais à quoi servent les labels
+- [ ] Je préfère un fichier YAML à une commande, et je sais dire pourquoi

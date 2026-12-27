@@ -1,505 +1,597 @@
-# Exercice Kubernetes 2 
-## Déploiement progressif d'une application (Peppermint) avec une base de données (Posgtres)
+# Exercice Kubernetes 2 — Persistance, configuration et accès HTTPS
+
+**Sujet** (module **324**) : déployer mini-notes avec sa base de données et la publier en HTTPS
+
+**Modalité** : par groupe de projet, chacun fait les manipulations dans son propre dossier
+
+**Durée indicative** : 200 minutes, sur deux demi-journées. Coupure conseillée après l'étape 5.
 
 ---
 
-## Objectifs pédagogiques
+## Objectifs
 
-À la fin de cet exercice, l’apprenti sera capable de :
+À la fin de cet exercice, vous serez capables de :
 
-- Comprendre la différence entre **Pod** et **Deployment**
-- Comprendre pourquoi une **base de données a besoin de persistance**
-- Mettre en évidence la perte de données **sans volume**
-- Utiliser un **PersistentVolumeClaim (PVC)**
-- Comprendre l’utilité des **Secrets**
-- Utiliser les **Services** pour la communication interne
-- Déployer une application complète (**Peppermint + PostgreSQL**)
-- Exposer une application via un **Ingress NGINX**
+- expliquer pourquoi les données d'un Pod disparaissent et comment un **PersistentVolumeClaim (PVC)** les conserve
+- choisir la bonne **storageClass** sur le cluster SKS
+- sortir les mots de passe des Deployments avec un **Secret**
+- faire communiquer deux applications avec un **Service**
+- publier une application avec la **Gateway API** (`HTTPRoute`)
+- la sécuriser en HTTPS avec un `Certificate` et un `ListenerSet`
 
-> 💡 Cet exercice est volontairement progressif.  
-> Certaines étapes sont **incorrectes d’un point de vue production**, mais **essentielles pour comprendre**.
-
----
+L'exercice est progressif : l'étape 1 est **volontairement incomplète**, pour que vous voyiez le problème avant la solution.
 
 ## Prérequis
 
-- Accès à un cluster Kubernetes fonctionnel
-- `kubectl` configuré
-- Un **Ingress Controller NGINX** déjà présent sur le cluster
-- Connaissances de base en Docker et YAML
+- [exo-k8s-01](../exo-k8s-01/README.md) terminé : `kubectl` fonctionne et le secret `acr-pull` existe dans votre namespace
+- l'image de mini-notes sur le registre ([exo-ci](../exo-ci/README.md))
+
+### Valeurs à remplacer
+
+Les manifests contiennent des valeurs entre `< >`. Notez les vôtres ici avant de commencer.
+
+| Valeur | Signification | Où la trouver |
+| --- | --- | --- |
+| `<REGISTRE>` | Adresse du registre d'images | Enseignant, la même que dans exo-ci |
+| `<TAG>` | Tag de votre image | Onglet *Actions* de votre dépôt |
+| `<NAMESPACE>` | Namespace de votre équipe | Enseignant |
+| `<EQUIPE>` | Nom court de votre équipe, en minuscules, par exemple `fd31-red` | Vous |
+| `<GATEWAY>` | Nom de la Gateway partagée | Enseignant |
+| `<NAMESPACE-GATEWAY>` | Namespace de cette Gateway | Enseignant |
+| `<LISTENER-HTTP>` | Nom du listener HTTP de la Gateway | Enseignant |
+| `<PORT-HTTPS>` | Port HTTPS **interne** de Traefik | Enseignant |
+| `<DOMAINE>` | Domaine qui pointe vers la Gateway | Enseignant |
+| `<ISSUER>` | Nom du `ClusterIssuer` de cert-manager | Enseignant |
+
+Créez vos fichiers dans le dossier `k8s/` de votre dépôt mini-notes. Vous les réutiliserez avec Argo CD.
 
 ---
 
-## Étape 0 — Préparation de l’environnement
+## Étape 0 — Choisir son namespace
 
-### Objectif
-Isoler le travail dans un namespace dédié.
-
-### Commandes
 ```bash
-#Ici on part du principe que vous avez un namespace à vous
-kubectl config set-context --current --namespace=<mon-namespace>
-#la commande ci-dessus permet de définir votre namespace pour namespace courant. Ce qui signifie que par défaut les ressources créées, le seront dans votre namespace par défaut si aucun namespace n'est précisés.
+kubectl config set-context --current --namespace=<NAMESPACE>
+kubectl config view --minify | grep namespace     # PowerShell : | Select-String namespace
 ```
 
-### Résultat attendu
-- Le namespace `peppermint` existe
-- Toutes les ressources créées ensuite seront dans ce namespace
+**Résultat attendu** : votre namespace s'affiche. Les commandes suivantes l'utilisent sans `-n`.
 
 ---
 
-## Étape 1 — Déployer PostgreSQL sans volume (cas volontairement faux)
+## Étape 1 — Déployer mini-notes sans volume
 
-### Objectif pédagogique
-Comprendre que **sans volume**, une base de données **perd ses données** lorsque le Pod est recréé.
-
-### Déploiement PostgreSQL (sans PVC, sans Secret)
-
-Créer le fichier `01-postgres-no-volume.yaml` :
+Fichier `deployment.yml` :
 
 ```yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: peppermint-postgres # Nom du Deployment (référence Kubernetes)
+  name: mini-notes
 spec:
-  replicas: 1 # Pour une base de données, on garde 1 seul replica
+  replicas: 1
   selector:
     matchLabels:
-      app: peppermint-postgres # Doit correspondre aux labels du template
+      app: mini-notes
   template:
     metadata:
       labels:
-        app: peppermint-postgres # Labels appliqués aux Pods créés par ce Deployment
+        app: mini-notes
     spec:
+      imagePullSecrets:
+        - name: acr-pull # accès au registre privé, créé dans exo-k8s-01
       containers:
-        - name: postgres
-          image: postgres:18 # Image officielle Postgres (ici latest pour l'exercice)
+        - name: mini-notes
+          image: <REGISTRE>/mini-notes-<EQUIPE>:<TAG>
           ports:
-            - containerPort: 5432 # Port exposé par le conteneur PostgreSQL
+            - containerPort: 3000
           env:
-            - name: POSTGRES_USER
-              value: peppermint # Utilisateur PostgreSQL en clair — NE PAS faire en production
-            - name: POSTGRES_PASSWORD
-              value: "1234" # Mot de passe en clair — NE PAS faire en production
-            - name: POSTGRES_DB
-              value: peppermint # nom de la db initiale
+            - name: DATA_DIR
+              value: /data
 ```
 
-### Appliquer
+Fichier `service.yml` :
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: mini-notes
+spec:
+  selector:
+    app: mini-notes # doit correspondre au label des Pods
+  ports:
+    - name: http
+      port: 80 # port du Service, dans le cluster
+      targetPort: 3000 # port du conteneur
+```
+
 ```bash
-kubectl apply -f 01-postgres-no-volume.yaml
-kubectl get pods
+kubectl apply -f deployment.yml -f service.yml
+kubectl rollout status deploy/mini-notes
+kubectl port-forward svc/mini-notes 8080:80
 ```
 
-### Résultat attendu
-- Un Pod PostgreSQL en état `Running`
+Ouvrez <http://localhost:8080> et ajoutez deux notes. Arrêtez ensuite le port-forward (CTRL + C), puis supprimez le Pod :
+
+```bash
+kubectl delete pod -l app=mini-notes
+kubectl rollout status deploy/mini-notes
+kubectl port-forward svc/mini-notes 8080:80
+```
+
+**Résultat attendu** : l'application est de nouveau là, mais **les notes ont disparu**.
+
+> **Question 1.** Le Deployment a bien recréé le Pod. Pourquoi les notes ne sont-elles pas revenues ? Où étaient-elles enregistrées ?
 
 ---
 
-## Étape 2 — Tester la base de données et constater la perte de données
+## Étape 2 — Conserver les données avec un PVC
 
-### Objectif
-Créer des données **à la main**, puis observer leur disparition.
+Un **PersistentVolumeClaim** est une demande de disque : « je veux 1 Gi, de tel type ». Kubernetes fait créer le disque et l'attache au nœud où tourne le Pod.
 
-### Connexion au conteneur PostgreSQL
+Le type de disque s'appelle une **storageClass**. Listez celles du cluster :
+
 ```bash
-kubectl get pods
-kubectl exec -it <nom-du-pod> -- psql -U peppermint -d peppermint 
-#Cette commande éxecute la commande "psql -U peppermnint -d peppermint" $ l'intérieur du conteneur.
-#Il est aussi possible de faire un "port-forward" et de vous y connecter via un client postgres local.
+kubectl get storageclass
 ```
 
-### Dans PostgreSQL
-```sql
-CREATE TABLE demo (id serial PRIMARY KEY, message text);
-INSERT INTO demo(message) VALUES ('hello kubernetes');
-SELECT * FROM demo;
-```
+Sur SKS (Exoscale), utilisez **`exoscale-sbs`**, le stockage en bloc d'Exoscale. Indiquez-la toujours explicitement : si aucune classe n'est marquée `(default)` et que vous l'oubliez, le PVC reste en `Pending`.
 
-### Résultat attendu
-- La table existe
-- Une ligne est présente
+Deux propriétés à connaître :
 
-### Supprimer le Pod
-```bash
-kubectl delete pod <nom-du-pod>
-kubectl get pods
-```
+- `ReadWriteOnce` : le disque ne s'attache qu'à **un seul nœud à la fois**. Plusieurs réplicas répartis sur plusieurs nœuds ne peuvent donc pas le partager.
+- Politique `Delete` : **supprimer le PVC supprime aussi le disque et ses données**.
 
-Reconnectez-vous à PostgreSQL et testez :
-```sql
-SELECT * FROM demo;
-```
-
-### Résultat attendu
-- Erreur ou table inexistante  
-- **Les données ont disparu**
-
-**Conclusion intermédiaire**  
-- Un Pod peut être recréé à tout moment.  
-- Une base de données **ne doit jamais dépendre uniquement du Pod pour ces données**.
-
----
-
-## Étape 3 — Ajouter la persistance avec un PersistentVolumeClaim (PVC)
-
-### Objectif 
-Séparer :
-- le **calcul** (Pod)
-- le **stockage** (Volume)
-
-### Créer le PVC
-
-
- Description :
- Un PVC est une demande de stockage persistant effectuée par un utilisateur ou un Pod dans Kubernetes.
- Il décrit la quantité de stockage, le(s) mode(s) d'accès et la classe de stockage souhaitée, sans
- exposer les détails du support physique sous-jacent.
-
-
-
-Fichier `02-postgres-pvc.yaml` :
-
+Fichier `pvc.yml` :
 
 ```yaml
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: postgres-data # Nom du PVC utilisé par le Deployment
+  name: mini-notes-data
 spec:
   accessModes:
-    - ReadWriteOnce # Accès en lecture/écriture par un seul nœud (adapté à Postgres)
+    - ReadWriteOnce
+  storageClassName: exoscale-sbs
   resources:
     requests:
-      storage: 5Gi # Taille demandée pour le volume persistant
-  storageClassName: exoscale-sbs # type de stockage du cluster k8s, exoscale-sbs par défaut sur SKS
+      storage: 1Gi
 ```
 
+Dans `deployment.yml`, ajoutez les parties signalées :
+
+```yaml
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # AJOUT : arrêter l'ancien Pod avant de démarrer le nouveau
+  # selector: inchangé
+  template:
+    # metadata: inchangé
+    spec:
+      # imagePullSecrets: inchangé
+      containers:
+        - name: mini-notes
+          # image, ports, env : inchangés
+          volumeMounts: # AJOUT
+            - name: data
+              mountPath: /data
+      volumes: # AJOUT
+        - name: data
+          persistentVolumeClaim:
+            claimName: mini-notes-data
+```
 
 ```bash
-kubectl apply -f 02-postgres-pvc.yaml
+kubectl apply -f pvc.yml -f deployment.yml
+kubectl rollout status deploy/mini-notes
 kubectl get pvc
 ```
 
-### Résultat attendu
-- PVC en état `Bound`
+Refaites le test de l'étape 1 : ajouter une note, supprimer le Pod, revenir sur la page.
+
+**Résultat attendu** : le PVC est `Bound` et **les notes sont toujours là**.
+
+> **Question 2.** Pourquoi faut-il `strategy: Recreate` ici ? Que risque-t-il de se passer pendant une mise à jour avec la stratégie par défaut, `RollingUpdate` ? Indice : `ReadWriteOnce`.
 
 ---
 
-## Étape 4 — PostgreSQL avec volume persistant
+## Étape 3 — Préparer une base de données avec un Secret
 
-### Objectif
-Monter le volume sur `/var/lib/postgresql/data`. C'est le répertoire des data du conteneur postgres.
+Avec un fichier sur un seul disque, impossible de passer sereinement à trois réplicas. Une vraie application confie ses données à une base. Mini-notes sait utiliser MySQL, comme votre projet « petites annonces ».
 
-Fichier `03-postgres-with-volume.yaml` :
+Le mot de passe est sensible : il va dans un **Secret**, pas dans le Deployment.
+
+```bash
+kubectl create secret generic mysql-secret \
+  --from-literal=MYSQL_DATABASE=db_notes \
+  --from-literal=MYSQL_USER=appuser \
+  --from-literal=MYSQL_PASSWORD=<un-mot-de-passe> \
+  --from-literal=MYSQL_ROOT_PASSWORD=<un-autre-mot-de-passe>
+```
+
+> Sous PowerShell, écrivez la commande sur une seule ligne, sans les `\`.
+
+```bash
+kubectl get secret mysql-secret -o yaml
+```
+
+**Résultat attendu** : les valeurs apparaissent en base64.
+
+> **Question 3.** Décodez une valeur, par exemple sur la ligne de commande ou avec un outil en ligne pour un mot de passe de test. Le base64 est-il un chiffrement ? Pourquoi ne faut-il donc **jamais** versionner ce Secret dans Git, même dans un dépôt privé ?
+
+C'est l'exception prévue par la guideline du projet : le Secret se crée à la main, tout le reste passe par Git.
+
+---
+
+## Étape 4 — Déployer MySQL
+
+Fichier `mysql.yml` :
 
 ```yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mysql-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: exoscale-sbs
+  resources:
+    requests:
+      storage: 5Gi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: peppermint-postgres # Nom du Deployment
+  name: mysql
 spec:
-  replicas: 1 # Nombre de réplicas (pour une DB, toujours 1 dans un deployment)
+  replicas: 1 # une base de données ne se multiplie pas en changeant ce chiffre
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
-      app: peppermint-postgres # Sélecteur pour lier le ReplicaSet / Pods
+      app: mysql
   template:
     metadata:
       labels:
-        app: peppermint-postgres # Labels appliqués aux Pods créés
+        app: mysql
     spec:
       containers:
-        - name: postgres
-          image: postgres:18 # Image officielle Postgres
+        - name: mysql
+          image: mysql:8.4
           ports:
-            - containerPort: 5432 # Port exposé dans le conteneur
-          env:
-            - name: POSTGRES_USER
-              value: peppermint # Utilisateur PostgreSQL (sera remplacé par un Secret plus tard)
-            - name: POSTGRES_PASSWORD
-              value: "1234" # Mot de passe en clair (à sécuriser via Secret)
-            - name: POSTGRES_DB
-              value: peppermint # Base de données initiale
-          volumeMounts:
-            - name: postgres-data #nom du volume à monter, déclaré plus bas.
-              mountPath: /var/lib/postgresql # Répertoire des données PostgreSQL
-      volumes:
-        - name: postgres-data
-          persistentVolumeClaim:
-            claimName: postgres-data # Lie le PVC (02-postgres-pvc.yaml) au Pod
-```
-
-```bash
-kubectl apply -f 03-postgres-with-volume.yaml
-kubectl rollout status deploy/peppermint-postgres
-```
-
-### Test de persistance
-- Recréez la table `demo`
-- Supprimez le Pod
-- Vérifiez que les données sont **toujours présentes**
-
-### Résultat attendu
-  Les données persistent
-
----
-
-## Étape 5 — Sécuriser la configuration avec un Secret
-
-### Objectif pédagogique
-Ne plus stocker de mots de passe en clair dans les manifests.
-
-Fichier `04-postgres-secret.yaml` :
-
-```yaml
-apiVersion: v1
-kind: Secret
-metadata:
-  name: postgres-secret
-type: Opaque
-stringData:
-  POSTGRES_USER: peppermint     # Nom d'utilisateur PostgreSQL utilisé par l'application
-  POSTGRES_PASSWORD: "1234"     # Mot de passe en clair (exercice). En prod, utilisez un secret fort.
-  POSTGRES_DB: peppermint       # Nom de la base de données initiale
-# Utilisation :
-# Dans le Deployment, remplacer les variables d'env par :
-# envFrom:
-#   - secretRef:
-#       name: postgres-secret
-```
-
-```bash
-kubectl apply -f 04-postgres-secret.yaml
-kubectl get secrets
-kubectl get secret postgres-secret -o yaml 
-```
-Vous devriez voir que vos **secrets** sont encodés en base 64
-
-
-### Mise à jour du Deployment
-Dans  `03-postgres-with-volume.yaml`, 
-remplacer `env:` par :
-
-```yaml
-envFrom:
-  - secretRef:
-      name: postgres-secret
-```
-```bash
-kubectl apply -f 03-postgres-with-volume.yaml
-```
-### Résultat attendu
-- PostgreSQL fonctionne toujours
-- Les credentials ne sont plus visibles dans le YAML
-
----
-
-## Étape 6 — Exposer PostgreSQL avec un Service
-
-### Objectif
-Permettre à une application de se connecter via un **nom DNS stable**.
-
-Créer un fichier `05-postgres-service.yaml` :
-
-```yaml
-apiVersion: v1
-kind: Service
-metadata:
-  name: peppermint-postgres # Nom du Service pour PostgreSQL (DNS: peppermint-postgres)
-spec:
-  selector:
-    app: peppermint-postgres # Lie le Service aux Pods du Deployment postgres
-  ports:
-    - name: postgres # Nom logique du port (utile pour la lisibilité)
-      port: 5432 # Port exposé par le Service à l'intérieur du cluster
-      targetPort: 5432 # Port sur lequel le conteneur PostgreSQL écoute
-      protocol: TCP # Protocole utilisé (TCP par défaut pour Postgres)
-  type: ClusterIP # Service interne au cluster (valeur par défaut)
-```
-Le Service fournit une IP interne stable et un nom DNS : dans le même namespace, PostgreSQL reste joignable via `peppermint-postgres`, alors qu’un Pod peut voir son IP changer à chaque redémarrage ou crash.
-
-Le champ `selector` associe le Service aux Pod(s) ciblés via des labels. Ici, le label `app: peppermint-postgres` défini dans le Deployment permet au Service de retrouver et router le trafic vers les Pods PostgreSQL.
-```bash
-kubectl apply -f 05-postgres-service.yaml
-kubectl get svc
-```
-
-Ici vous pouvez éventuellement faire un test de connexion avec un client posgres et un port-fowrard
-```bash
-kubectl port-forward svc/peppermint-postgres 5432:5432
-# puis, depuis la machine locale, sur un autre terminal :
-psql "host=localhost port=5432 user=peppermint dbname=peppermint"
-```
-
-### Résultat attendu
-- Service `peppermint-postgres`
-- Accessible uniquement à l’intérieur du cluster
-
----
-
-## Étape 7 — Déployer l’application Peppermint
-
-### Objectif
-Déployer une application réelle (Peppermint) utilisant PostgreSQL. Peppermint récupère ses identifiants de connexion via des variables d’environnement : nous allons donc créer un Secret pour stocker ces credentials, comme pour PostgreSQL précédemment.
-
-Peppermint fournit une documentation pour un déploiement via docker-compose.
-Nous nous en inspirons pour le faire via kubernetes, https://docs.peppermint.sh/docker 
-
-### Secret Peppermint
-
-Fichier `06-peppermint-secret.yaml` :
-
-```yaml
-
-apiVersion: v1
-kind: Secret
-metadata:
-    name: peppermint-secret
-type: Opaque
-stringData:
-    DB_USERNAME: peppermint       # Nom d'utilisateur PostgreSQL
-    DB_PASSWORD: "1234"           # Mot de passe (exercice). En prod, utilisez un secret fort.
-    DB_HOST: peppermint-postgres  # Service DNS interne pointant vers PostgreSQL
-    SECRET: peppermint4life       # Secret applicatif (utilisé par Peppermint)
-```
-
-```bash
-kubectl apply -f 06-peppermint-secret.yaml
-```
-
-### Deployment Peppermint
-
-Fichier `07-peppermint-deployment.yaml` :
-
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: peppermint
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: peppermint
-  template:
-    metadata:
-      labels:
-        app: peppermint
-    spec:
-      containers:
-        - name: peppermint
-          image: pepperlabs/peppermint:latest
-          env:
-          - name: HOSTNAME
-            value: "0.0.0.0"
-          ports:
-            - containerPort: 3000
-            - containerPort: 5003
+            - containerPort: 3306
           envFrom:
             - secretRef:
-                name: peppermint-secret
-```
-
-```bash
-kubectl apply -f 07-peppermint-deployment.yaml
-kubectl logs -l app=peppermint -f #Elle affiche en continu les logs des conteneurs dont les Pods ont le label : app=peppermint
-```
-
-### Résultat attendu
-- Pod Peppermint en `Running`
-- Logs sans erreur de connexion DB
-
+                name: mysql-secret # chaque clé devient une variable d'environnement
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/mysql
+              subPath: mysql # MySQL exige un dossier vide au premier démarrage
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: mysql-data
 ---
-
-## Étape 8 — Service Peppermint + test local
-De la même manière que pour la DB, on créer un service affin d'avoir un point d'entrée stable avec un nom DNS interne.
-A noter que peppermint écoute sur 2 ports. 3000 pour le partie front.
-Fichier `08-peppermint-service.yaml` :
-
-```yaml
 apiVersion: v1
 kind: Service
 metadata:
-  name: peppermint
+  name: mysql # devient le nom DNS de la base dans le namespace
 spec:
   selector:
-    app: peppermint
+    app: mysql
   ports:
-    - name: web
-      port: 3000
-      targetPort: 3000
-
+    - name: mysql
+      port: 3306
+      targetPort: 3306
 ```
 
 ```bash
-kubectl apply -f 08-peppermint-service.yaml
-kubectl port-forward svc/peppermint 3000:3000
+kubectl apply -f mysql.yml
+kubectl rollout status deploy/mysql
+kubectl logs deploy/mysql --tail=5
 ```
 
-➡️ Accès : http://localhost:3000
-- user: admin@admin.com
-- password: 1234
+**Résultat attendu** : les logs se terminent par `ready for connections`. Le premier démarrage prend environ une minute.
+
+> **Question 4.** Le Service `mysql` n'est pas accessible depuis Internet. Pourquoi est-ce exactement ce que l'on veut ?
 
 ---
 
-## Étape 9 — Exposition publique avec Ingress
+## Étape 5 — Relier mini-notes à MySQL
 
-### Objectif
-Rendre l’application accessible depuis Internet.
-
-Fichier `09-peppermint-ingress.yaml` :
+Mini-notes passe en mode MySQL dès que la variable `MYSQL_HOST` existe. Le fichier et son disque ne servent plus. Remplacez **tout** le contenu de `deployment.yml` par celui-ci :
 
 ```yaml
-apiVersion: networking.k8s.io/v1
-kind: Ingress
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  name: peppermint
-  # annotations: # éventuelles annotations pour TLS, redirections, etc.
+  name: mini-notes
 spec:
-  ingressClassName: nginx # classe d'Ingress gérée par l'Ingress Controller NGINX
-  rules:
-    - host: peppermint-votre-ns.X.X.X.X.nip.io # nom DNS public (nip.io résout l'IP encodée dans le nom), demander l'ip publique du controller ingress à votre enseignant si inconnu.
-      http:
-        paths:
-          - path: /
-            pathType: Prefix # route toutes les requêtes dont le chemin commence par "/"
-            backend:
-              service:
-                name: peppermint # Service Kubernetes cible (défini en 08-peppermint-service.yaml)
-                port:
-                  number: 3000 # port exposé par le Service pour la partie front
+  replicas: 3 # possible maintenant : les Pods ne stockent plus rien
+  selector:
+    matchLabels:
+      app: mini-notes
+  template:
+    metadata:
+      labels:
+        app: mini-notes
+    spec:
+      imagePullSecrets:
+        - name: acr-pull
+      containers:
+        - name: mini-notes
+          image: <REGISTRE>/mini-notes-<EQUIPE>:<TAG>
+          ports:
+            - containerPort: 3000
+          env:
+            - name: MYSQL_HOST
+              value: mysql # le nom du Service de l'étape 4
+            - name: MYSQL_DATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: MYSQL_DATABASE
+            - name: MYSQL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: MYSQL_USER
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: MYSQL_PASSWORD
+          readinessProbe: # le Pod ne reçoit du trafic que s'il répond ici
+            httpGet:
+              path: /health
+              port: 3000
 ```
 
 ```bash
-kubectl apply -f 09-peppermint-ingress.yaml
-kubectl get ingress
+kubectl apply -f deployment.yml
+kubectl rollout status deploy/mini-notes
+kubectl get pods
 ```
 
-### Résultat attendu
-- Accès via navigateur public http://peppermint-votre-ns.X.X.X.X.nip.io
-- Application fonctionnelle
+Vérifiez avec un port-forward : le bas de la page indique `Stockage : MySQL sur mysql`. Ajoutez une note, supprimez **tous** les Pods de mini-notes, puis le Pod `mysql`. Les notes doivent survivre aux deux.
+
+Supprimez enfin le disque devenu inutile, ainsi que son fichier :
+
+```bash
+kubectl delete -f pvc.yml
+rm pvc.yml
+```
+
+> **Question 5.** Le Deployment de mini-notes ne reçoit pas `MYSQL_ROOT_PASSWORD`, alors que ce serait plus court avec `envFrom`. Quel est l'intérêt ?
+
+---
+
+## Étape 6 — Publier l'application avec une HTTPRoute
+
+Jusqu'ici, seul votre poste accède à l'application, par un tunnel. Pour la publier, on utilise la **Gateway API** :
+
+| Ressource | Rôle | Qui la gère |
+| --- | --- | --- |
+| `Gateway` | La porte d'entrée du cluster (adresse IP, ports), ici réalisée par **Traefik** | Les enseignants, une seule pour tout le monde |
+| `HTTPRoute` | « Pour ce nom de domaine, envoie le trafic à ce Service » | Vous |
+| `ListenerSet` | Ajoute à la Gateway une entrée HTTPS avec **votre** certificat | Vous |
+| `Certificate` | Demande un certificat TLS à cert-manager | Vous |
+
+```mermaid
+flowchart LR
+  N[Navigateur] --> G[Gateway partagée<br/>Traefik]
+  G -->|HTTP| R1[HTTPRoute]
+  G --- L[ListenerSet<br/>HTTPS de l'équipe]
+  C[Certificate] -->|remplit| S[(Secret TLS)]
+  S --> L
+  L -->|HTTPS| R2[HTTPRoute]
+  R1 --> V[Service mini-notes]
+  R2 --> V
+  V --> P[Pods]
+```
+
+> **Et Ingress ?** Vous trouverez beaucoup de tutoriels avec la ressource `Ingress` et le contrôleur *ingress-nginx*. Ce contrôleur n'est plus maintenu depuis mars 2026, correctifs de sécurité compris. La ressource `Ingress` existe toujours dans Kubernetes, mais la Gateway API est la voie recommandée pour un nouveau projet.
+
+Fichier `httproute.yml` :
+
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mini-notes
+spec:
+  parentRefs: # à quelle porte d'entrée se rattacher
+    - name: <GATEWAY>
+      namespace: <NAMESPACE-GATEWAY>
+      sectionName: <LISTENER-HTTP>
+  hostnames:
+    - mini-notes-<EQUIPE>.<DOMAINE>
+  rules:
+    - backendRefs: # à quel Service envoyer le trafic
+        - name: mini-notes
+          port: 80
+```
+
+```bash
+kubectl apply -f httproute.yml
+kubectl describe httproute mini-notes
+```
+
+**Résultat attendu** : dans `Status`, les conditions `Accepted` et `ResolvedRefs` sont à `True`. L'application répond sur `http://mini-notes-<EQUIPE>.<DOMAINE>`. Rechargez la page plusieurs fois : la ligne « Servi par » change de Pod.
+
+---
+
+## Étape 7 — Passer en HTTPS
+
+### 7.1 Demander un certificat
+
+Fichier `certificate.yml` :
+
+```yaml
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: mini-notes-tls
+spec:
+  secretName: mini-notes-tls # Secret que cert-manager va créer et renouveler
+  dnsNames:
+    - mini-notes-<EQUIPE>.<DOMAINE>
+  issuerRef:
+    kind: ClusterIssuer
+    name: <ISSUER>
+```
+
+```bash
+kubectl apply -f certificate.yml
+kubectl get certificate -w      # CTRL + C dès que READY vaut True
+```
+
+**Résultat attendu** : `READY` passe à `True` et le Secret `mini-notes-tls` existe. Attendez ce résultat avant de continuer.
+
+### 7.2 Ajouter une entrée HTTPS à la Gateway
+
+Vous ne pouvez pas modifier la Gateway partagée. Le `ListenerSet` vous permet d'y accrocher votre propre entrée depuis votre namespace.
+
+Fichier `listenerset.yml` :
+
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: ListenerSet
+metadata:
+  name: mini-notes
+spec:
+  parentRef:
+    group: gateway.networking.k8s.io
+    kind: Gateway
+    name: <GATEWAY>
+    namespace: <NAMESPACE-GATEWAY>
+  listeners:
+    - name: https
+      hostname: mini-notes-<EQUIPE>.<DOMAINE>
+      port: <PORT-HTTPS> # port interne de Traefik, pas forcément 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate # le chiffrement s'arrête à la Gateway
+        certificateRefs:
+          - kind: Secret
+            name: mini-notes-tls
+```
+
+```bash
+kubectl apply -f listenerset.yml
+kubectl describe listenerset mini-notes
+```
+
+**Résultat attendu** : les conditions `Accepted` et `Programmed` sont à `True`.
+
+### 7.3 Servir en HTTPS et rediriger le HTTP
+
+Remplacez le contenu de `httproute.yml` par deux routes :
+
+```yaml
+# Route HTTPS : rattachée au ListenerSet, elle sert l'application
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mini-notes
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: mini-notes
+      sectionName: https
+  hostnames:
+    - mini-notes-<EQUIPE>.<DOMAINE>
+  rules:
+    - backendRefs:
+        - name: mini-notes
+          port: 80
+---
+# Route HTTP : rattachée à la Gateway, elle redirige vers HTTPS
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mini-notes-redirect
+spec:
+  parentRefs:
+    - name: <GATEWAY>
+      namespace: <NAMESPACE-GATEWAY>
+      sectionName: <LISTENER-HTTP>
+  hostnames:
+    - mini-notes-<EQUIPE>.<DOMAINE>
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 301
+```
+
+```bash
+kubectl apply -f httproute.yml
+curl -I http://mini-notes-<EQUIPE>.<DOMAINE>      # PowerShell : curl.exe -I ...
+```
+
+**Résultat attendu** : `301` avec un en-tête `Location: https://...`, et le cadenas dans le navigateur.
+
+---
+
+## En cas de problème
+
+| Symptôme | Première commande | Cause fréquente |
+| --- | --- | --- |
+| Pod en `ImagePullBackOff` | `kubectl describe pod <pod>` | Tag inexistant ou secret `acr-pull` absent |
+| PVC en `Pending` | `kubectl describe pvc <pvc>` | `storageClassName` absente ou mal écrite. Selon le cluster, le PVC attend aussi qu'un Pod l'utilise |
+| Pod en `CreateContainerConfigError` | `kubectl describe pod <pod>` | Secret ou clé introuvable |
+| Mini-notes affiche une erreur 500 | `kubectl logs -l app=mini-notes` | MySQL pas encore prêt, ou mauvais mot de passe |
+| Mot de passe MySQL changé, mais refusé | `kubectl logs deploy/mysql` | MySQL ne lit ces variables qu'au **premier** démarrage. Supprimez le Deployment **et** le PVC `mysql-data`, puis réappliquez |
+| Erreur 404 sur l'URL publique | `kubectl describe httproute` | Nom d'hôte différent, ou `parentRefs` incorrect |
+| `Certificate` jamais `READY` | `kubectl describe certificate`, puis `kubectl get challenges` | Domaine qui ne pointe pas vers la Gateway, mauvais `<ISSUER>` |
+| `ListenerSet` non accepté | `kubectl describe listenerset` | Mauvais `<PORT-HTTPS>`, ou Gateway qui n'autorise pas votre namespace |
+
+---
+
+## Transfert vers le projet « petites annonces »
+
+Reprenez les mêmes briques, avec deux différences :
+
+1. **La base doit être initialisée.** En local, Docker Compose monte `init_db.sql`. Sur Kubernetes, placez ce script dans une `ConfigMap` montée dans `/docker-entrypoint-initdb.d`.
+2. **Le frontend s'exécute dans le navigateur.** `API_ENDPOINT` vaut `http://localhost:3000`, ce qui désigne le poste du visiteur, pas votre cluster. Le plus simple est de tout publier sous le même nom de domaine, avec une seule HTTPRoute :
+
+```yaml
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /annonces
+      backendRefs:
+        - name: backend
+          port: 3000
+    - backendRefs: # tout le reste
+        - name: frontend
+          port: 80
+```
+
+Avec `API_ENDPOINT = ''`, le frontend appelle alors `/annonces/read` sur son propre domaine. Réfléchissez à la façon de garder une version qui fonctionne aussi en local.
 
 ---
 
 ## Nettoyage
 
-```bash
-Supprimer toutes les resources créées dans cet exercice
-kubectl get all -n my-ns #affiche toues les resources du namespace
+Gardez votre déploiement : il sert dans le [guide Argo CD](../argocd-guide/README.md). Quand vous n'en aurez plus besoin, depuis le dossier `k8s/` :
 
-```
-<span style="color:red">ATTENTION</span>
 ```bash
-kubectl delete -f . #supprimes les ressource correspondantes aux fichiers yaml du répertoire courant
+kubectl delete -f .
+kubectl delete secret mysql-secret mini-notes-tls
 ```
----
+
+> ⚠️ `kubectl delete -f .` supprime aussi les PVC, donc **les données**.
 
 ## Bilan
 
-✔ Compréhension du cycle de vie d’un Pod  
-✔ Importance des volumes pour les bases de données  
-✔ Séparation configuration / secrets  
-✔ Communication interne via Services  
-✔ Exposition externe via Ingress  
-✔ Déploiement d’une application complète sur Kubernetes
+- [ ] Je sais expliquer ce qui survit à la suppression d'un Pod, et pourquoi
+- [ ] Je connais la storageClass à utiliser sur SKS
+- [ ] Je sais pourquoi un Secret ne va pas dans Git
+- [ ] Je sais dire à quoi servent Service, HTTPRoute, ListenerSet et Certificate

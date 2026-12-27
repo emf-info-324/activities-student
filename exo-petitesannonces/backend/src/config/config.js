@@ -13,12 +13,14 @@ const pool = mysql.createPool({
   user: process.env.MYSQL_USER,
   password: process.env.MYSQL_PASSWORD,
   database: process.env.MYSQL_DATABASE,
+  // Nécessaire avec MySQL 8 sans TLS. Acceptable ici : le trafic reste dans le réseau privé.
+  allowPublicKeyRetrieval: true,
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
 });
 
-const port = process.env.PORT;
+const port = process.env.PORT || 3000;
 
 module.exports = { pool, port };
 

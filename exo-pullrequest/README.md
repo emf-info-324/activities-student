@@ -1,9 +1,11 @@
-# Exercice — Utilisation des Pull Request de GitHub
+# Exercice — Utiliser les Pull Requests de GitHub
 **Sujet** (module **324**) : Github (Pull Request)
 
-**Resources** : Votre compte Github
+**Ressources** : le dépôt du projet créé dans [exo-initrepo](../exo-initrepo/README.md)
 
-**Modalité** : En groupe
+**Modalité** : par groupe de projet, une issue par personne
+
+**Durée indicative** : 90 minutes
 
 ---
 ## Objectifs
@@ -13,7 +15,9 @@
 
 ---
 ## Consigne
-Sur la base de l'application des petites annonces, implémentez les issues décrites plus bas dans ce document. Chaque fonctionnalité est décrite sous forme d’**issue GitHub**.
+Sur la base de l'application des petites annonces, réalisez les fonctionnalités décrites plus bas. Commencez par créer une **issue GitHub** pour chacune, dans votre dépôt, et ajoutez-la au projet. Répartissez-vous ensuite les issues.
+
+À deux, réalisez les issues 1 et 3. L'issue 2 devient un bonus.
 
 ---
 
@@ -32,8 +36,8 @@ Sur la base de l'application des petites annonces, implémentez les issues décr
 2. Créer une branche nommée `feature/<nom-issue>`
 3. Implémenter la fonctionnalité demandée
 4. Ouvrir une Pull Request vers `main`
-5. Lier la PR à l’issue correspondante
-6. Demander une review
+5. Lier la PR à l’issue : écrire `Closes #<numéro>` dans sa **description**
+6. Demander une review à une autre personne du groupe
 7. Corriger si nécessaire
 8. Merger uniquement après validation
 
@@ -45,6 +49,16 @@ Sur la base de l'application des petites annonces, implémentez les issues décr
 * Le code doit rester fonctionnel
 * Les commits doivent être clairs
 * Le merge est fait par **une autre personne**
+
+### Relire une Pull Request
+
+La personne qui relit lance le code sur son poste, puis vérifie :
+
+* [ ] Les critères d'acceptation sont remplis
+* [ ] Le code est compréhensible sans explication orale
+* [ ] Rien d'inutile n'est inclus (fichiers de test, `console.log`, `node_modules`)
+
+Écrivez **au moins un commentaire utile** par Pull Request, sur une ligne précise du code. « OK » n'est pas une revue.
 
 ---
 
@@ -67,6 +81,8 @@ En tant qu’utilisateur, je veux voir le prix d’une annonce afin de connaîtr
 * Le prix est visible sur toutes les annonces existantes
 * L’application fonctionne comme avant
 
+> **Indice** : il faut modifier la base (`init_db.sql`), le backend et le frontend. Le script SQL ne s'exécute que sur une base vide : relancez avec `docker compose down -v`, puis `docker compose up --build`.
+
 ---
 
 ## Issue 2 — Marquer une annonce comme vendue
@@ -86,7 +102,8 @@ En tant qu’utilisateur, je veux pouvoir marquer une annonce comme vendue afin 
 **Critères d’acceptation**
 
 * Une annonce vendue est visuellement identifiable
-* L’action est réversible ou non (au choix)
+* L’action est réversible ou non (au choix, à préciser dans l’issue)
+* L’état est conservé après un rechargement de la page
 * Aucun effet de bord sur les autres annonces
 
 ---
@@ -109,3 +126,13 @@ En tant qu’utilisateur, je veux pouvoir trier les annonces par titre afin de l
 * Le tri est appliqué immédiatement
 * Le tri n’altère pas les données (affichage uniquement)
 * Le comportement est prévisible et stable
+
+---
+
+## Pour conclure
+
+- [ ] Chaque Pull Request est mergée, et son issue s'est fermée toute seule
+- [ ] Chaque personne a ouvert une Pull Request **et** en a relu une
+- [ ] L'application fonctionne toujours sur `main` avec toutes les fonctionnalités
+
+**Question.** Deux Pull Requests ont peut-être modifié le même fichier. Que s'est-il passé au second merge ? Vous approfondirez ce cas dans [exo-git](../exo-git/README.md).
