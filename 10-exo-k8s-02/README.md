@@ -379,16 +379,16 @@ Jusqu'ici, seul votre poste accède à l'application, par un tunnel. Pour la pub
 
 ```mermaid
 flowchart LR
-  N[Navigateur] --> G[Gateway partagée<br/>Traefik]
-  G -->|HTTP| R1[HTTPRoute]
-  G --- L[ListenerSet<br/>HTTPS de l'équipe]
+  N[Navigateur] -->|HTTPS| G[Gateway partagée<br/>Traefik]
+  G --> L[ListenerSet<br/>entrée de l'équipe]
   C[Certificate] -->|remplit| S[(Secret TLS)]
   S --> L
-  L -->|HTTPS| R2[HTTPRoute]
-  R1 --> V[Service mini-notes]
-  R2 --> V
+  L --> R[HTTPRoute]
+  R --> V[Service mini-notes]
   V --> P[Pods]
 ```
+
+Ce schéma montre le résultat final. À l'étape 6, la HTTPRoute se rattache d'abord directement à la Gateway, en HTTP. Le HTTPS vient à l'étape 7.
 
 > **Et Ingress ?** Vous trouverez beaucoup de tutoriels avec la ressource `Ingress` et le contrôleur *ingress-nginx*. Ce contrôleur n'est plus maintenu depuis mars 2026, correctifs de sécurité compris. La ressource `Ingress` existe toujours dans Kubernetes, mais la Gateway API est la voie recommandée pour un nouveau projet.
 
@@ -484,18 +484,17 @@ kubectl describe listenerset mini-notes
 
 **Résultat attendu** : les conditions `Accepted` et `Programmed` sont à `True`.
 
-### 7.3 Servir en HTTPS et rediriger le HTTP
+### 7.3 Servir l'application en HTTPS
 
-Remplacez le contenu de `httproute.yml` par deux routes :
+Dans `httproute.yml`, remplacez le bloc `parentRefs` : la route se rattache maintenant à votre `ListenerSet`, et non plus directement à la Gateway.
 
 ```yaml
-# Route HTTPS : rattachée au ListenerSet, elle sert l'application
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: mini-notes
 spec:
-  parentRefs:
+  parentRefs: # MODIFIÉ
     - group: gateway.networking.k8s.io
       kind: ListenerSet
       name: mini-notes
@@ -506,33 +505,13 @@ spec:
     - backendRefs:
         - name: mini-notes
           port: 80
----
-# Route HTTP : rattachée à la Gateway, elle redirige vers HTTPS
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: mini-notes-redirect
-spec:
-  parentRefs:
-    - name: <GATEWAY>
-      namespace: <NAMESPACE-GATEWAY>
-      sectionName: <LISTENER-HTTP>
-  hostnames:
-    - mini-notes-<EQUIPE>.<DOMAINE>
-  rules:
-    - filters:
-        - type: RequestRedirect
-          requestRedirect:
-            scheme: https
-            statusCode: 301
 ```
 
 ```bash
 kubectl apply -f httproute.yml
-curl -I http://mini-notes-<EQUIPE>.<DOMAINE>      # PowerShell : curl.exe -I ...
 ```
 
-**Résultat attendu** : `301` avec un en-tête `Location: https://...`, et le cadenas dans le navigateur.
+**Résultat attendu** : `https://mini-notes-<EQUIPE>.<DOMAINE>` affiche l'application, avec le cadenas dans le navigateur. L'adresse en `http://` ne répond plus (erreur 404) : c'est normal, la route n'écoute plus que sur l'entrée HTTPS.
 
 ---
 
