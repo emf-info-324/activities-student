@@ -16,7 +16,7 @@ Argo CD tourne dans le cluster. Il lit les manifests de votre dépôt Git, les c
 flowchart LR
   D[Merge sur main] --> CI[GitHub Actions<br/>lint, build, push]
   CI -->|image| R[(Registre)]
-  CI -->|nouveau tag dans k8s/| G[(Dépôt Git privé)]
+  CI -->|tag| G[(Dépôt Git privé)]
   A[Argo CD] -->|lit avec un token| G
   A -->|synchronise| K[Cluster Kubernetes]
   K -->|télécharge l'image| R
