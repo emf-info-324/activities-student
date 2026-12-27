@@ -118,6 +118,8 @@ env:
         run: docker push "$IMAGE:${{ steps.tag.outputs.TAG }}"
 ```
 
+> **Pourquoi `push`, alors que l'on veut réagir à un merge ?** Merger une Pull Request ajoute un commit sur `main`. Pour GitHub, c'est donc un `push` sur `main`. Comme les push directs sont interdits sur cette branche, un `push` sur `main` correspond ici à un merge.
+
 Mergez la Pull Request et suivez l'exécution dans l'onglet **Actions**.
 
 **Résultat attendu** : les deux jobs sont verts. Notez le tag de l'image, sept caractères comme `a1b2c3d` : vous en aurez besoin dans 09-exo-k8s-01.

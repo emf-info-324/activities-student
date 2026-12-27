@@ -164,7 +164,7 @@ Dans `deployment.yml`, ajoutez les parties signalées :
 spec:
   replicas: 1
   strategy:
-    type: Recreate # AJOUT : arrêter l'ancien Pod avant de démarrer le nouveau
+    type: Recreate # AJOUT : nécessaire, car le disque ne se branche que sur un nœud à la fois
   # selector: inchangé
   template:
     # metadata: inchangé
@@ -192,8 +192,6 @@ Refaites le test de l'étape 1 : ajouter une note, supprimer le Pod, revenir sur
 
 **Résultat attendu** : le PVC est `Bound` et **les notes sont toujours là**.
 
-> **Question 2.** Pourquoi faut-il `strategy: Recreate` ici ? Que risque-t-il de se passer pendant une mise à jour avec la stratégie par défaut, `RollingUpdate` ? Indice : `ReadWriteOnce`.
-
 ---
 
 ## Étape 3 — Préparer une base de données avec un Secret
@@ -218,7 +216,7 @@ kubectl get secret mysql-secret -o yaml
 
 **Résultat attendu** : les valeurs apparaissent en base64.
 
-> **Question 3.** Décodez une valeur, par exemple sur la ligne de commande ou avec un outil en ligne pour un mot de passe de test. Le base64 est-il un chiffrement ? Pourquoi ne faut-il donc **jamais** versionner ce Secret dans Git, même dans un dépôt privé ?
+> **Question 2.** Décodez une valeur, par exemple sur la ligne de commande ou avec un outil en ligne pour un mot de passe de test. Le base64 est-il un chiffrement ? Pourquoi ne faut-il donc **jamais** versionner ce Secret dans Git, même dans un dépôt privé ?
 
 C'est l'exception prévue par la guideline du projet : le Secret se crée à la main, tout le reste passe par Git.
 
@@ -295,7 +293,7 @@ kubectl logs deploy/mysql --tail=5
 
 **Résultat attendu** : les logs se terminent par `ready for connections`. Le premier démarrage prend environ une minute.
 
-> **Question 4.** Le Service `mysql` n'est pas accessible depuis Internet. Pourquoi est-ce exactement ce que l'on veut ?
+> **Question 3.** Le Service `mysql` n'est pas accessible depuis Internet. Pourquoi est-ce exactement ce que l'on veut ?
 
 ---
 
@@ -364,7 +362,7 @@ kubectl delete -f pvc.yml
 rm pvc.yml
 ```
 
-> **Question 5.** Le Deployment de mini-notes ne reçoit pas `MYSQL_ROOT_PASSWORD`, alors que ce serait plus court avec `envFrom`. Quel est l'intérêt ?
+> **Question 4.** Le Deployment de mini-notes ne reçoit pas `MYSQL_ROOT_PASSWORD`, alors que ce serait plus court avec `envFrom`. Quel est l'intérêt ?
 
 ---
 

@@ -99,7 +99,7 @@ Ouvrez Argo CD avec l'identifiant de votre équipe et le mot de passe reçu. À 
 
 ![Capture Argo CD](https://images.tango.us/workflows/d42de029-ae4d-43af-9f15-74ae92475618/steps/178b124f-9f01-4bc9-a688-0ff92f48f320/06701e2d-f6d8-4fdb-b006-ced28e243db8.png?crop=focalpoint&fit=crop&fp-x=0.5418&fp-y=0.1946&fp-z=1.1927&w=1200&border=2%2CF4F2F7&border-radius=8%2C8%2C8%2C8&border-radius-inner=8%2C8%2C8%2C8&blend-align=bottom&blend-mode=normal&blend-x=0&blend-w=1200&blend64=aHR0cHM6Ly9pbWFnZXMudGFuZ28udXMvc3RhdGljL21hZGUtd2l0aC10YW5nby13YXRlcm1hcmstdjIucG5n&mark-x=56&mark-y=276&m64=aHR0cHM6Ly9pbWFnZXMudGFuZ28udXMvc3RhdGljL2JsYW5rLnBuZz9tYXNrPWNvcm5lcnMmYm9yZGVyPTYlMkNGRjc0NDImdz0xMDg4Jmg9NjgmZml0PWNyb3AmY29ybmVyLXJhZGl1cz0xMA%3D%3D)
 
-3. Sélectionnez le **projet** de votre équipe et laissez *Sync Policy* sur **Manual**.
+3. Sélectionnez le **projet** de votre équipe et laissez *Sync Policy* sur **Manual** : rien ne change sur le cluster sans votre clic, ce qui est souvent préférable en production. Le mode automatique convient bien à un environnement de test (*staging*).
 
 ![Capture Argo CD](https://images.tango.us/workflows/d42de029-ae4d-43af-9f15-74ae92475618/steps/11af07d2-8eb7-4130-b9c4-214f5298e15a/74d91cbe-f4fd-4cb7-a1c6-0f3c19280c7b.png?crop=focalpoint&fit=crop&fp-x=0.5418&fp-y=0.3594&fp-z=1.1927&w=1200&border=2%2CF4F2F7&border-radius=8%2C8%2C8%2C8&border-radius-inner=8%2C8%2C8%2C8&blend-align=bottom&blend-mode=normal&blend-x=0&blend-w=1200&blend64=aHR0cHM6Ly9pbWFnZXMudGFuZ28udXMvc3RhdGljL21hZGUtd2l0aC10YW5nby13YXRlcm1hcmstdjIucG5n&mark-x=56&mark-y=534&m64=aHR0cHM6Ly9pbWFnZXMudGFuZ28udXMvc3RhdGljL2JsYW5rLnBuZz9tYXNrPWNvcm5lcnMmYm9yZGVyPTYlMkNGRjc0NDImdz0xMDg4Jmg9NzYmZml0PWNyb3AmY29ybmVyLXJhZGl1cz0xMA%3D%3D)
 
@@ -214,9 +214,7 @@ Dans une branche, ajoutez ce job à la fin de `.github/workflows/ci.yml` :
 3. Vérifiez le commit `deploy: mini-notes ...` sur `main`.
 4. Dans Argo CD, cliquez sur **REFRESH**, puis sur **SYNC**. C'est le seul clic manuel prévu par la guideline.
 
-> **Question 2.** Comment revenir à la version précédente sans `kubectl` ? Indice : que se passe-t-il si vous annulez le commit `deploy: ...` avec une Pull Request ?
-
-> **Question 3.** Pourquoi la CI n'a-t-elle jamais besoin du kubeconfig du cluster ?
+> **Question 2.** Pourquoi la CI n'a-t-elle jamais besoin du kubeconfig du cluster ?
 
 ---
 

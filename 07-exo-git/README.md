@@ -80,14 +80,16 @@ git push
 
 ## Étape 3 — Annuler au bon endroit (10 minutes)
 
-Dans une nouvelle branche, provoquez puis réparez chaque situation.
+Créez une nouvelle branche et poussez-la tout de suite (`git push -u origin <branche>`). Provoquez puis réparez ensuite chaque situation.
 
 | Situation | Commande |
 | --- | --- |
 | J'ai modifié un fichier et je veux revenir à la version du dernier commit | `git restore <fichier>` |
 | J'ai fait `git add` trop vite | `git restore --staged <fichier>` |
-| Mon dernier commit, **pas encore poussé**, est à refaire | `git reset --soft HEAD~1` |
+| Mes commits **pas encore poussés** sont à refaire | `git reset --soft origin/<branche>` |
 | Un commit **déjà poussé** doit être annulé | `git revert <hash>` |
+
+`git reset --soft origin/<branche>` ramène votre branche à la version qui est sur GitHub. Vos modifications restent dans les fichiers, prêtes pour un nouveau commit.
 
 > **Question 3.** Pourquoi utilise-t-on `revert`, et non `reset`, pour un commit déjà poussé ?
 
