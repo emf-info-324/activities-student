@@ -39,7 +39,7 @@ Deux variables d'environnement la configurent :
 ```mermaid
 flowchart LR
   U[Navigateur] -->|localhost:3000| C[Conteneur web<br/>Node.js + Express]
-  C -->|lit et écrit| F[/data/notes.json]
+  C -->|lit et écrit| F["/data/notes.json"]
   F --- V[(Volume Docker<br/>notes_data)]
 ```
 
