@@ -1,12 +1,12 @@
-# Exercice — Prise en main de l'application « Petites annonces »
+# 03 · Exercice — Prise en main de l'application « Petites annonces »
 
 **Sujet** (module **324**) : Node.js et application multi-tiers
 
 **Ressources** : les sources fournies dans ce répertoire
 
-**Modalité** : individuel
+**Modalité** : par groupe de projet
 
-**Durée indicative** : 60 minutes
+**Durée indicative** : 45 minutes
 
 ---
 

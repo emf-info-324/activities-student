@@ -1,4 +1,4 @@
-# Exercice — Créer le dépôt et le projet GitHub
+# 04 · Exercice — Créer le dépôt et le projet GitHub
 
 **Sujet** (module **324**) : GitHub (repository et project)
 
@@ -28,7 +28,7 @@ Avec le compte d'une personne du groupe :
 
 ## 2. Déposer le code
 
-Copiez le contenu d'[exo-petitesannonces](../exo-petitesannonces/README.md), avec vos `Dockerfile` et votre `docker-compose.yml`. **Avant le premier commit**, créez un fichier `.gitignore` à la racine :
+Copiez le contenu d'[03-exo-petitesannonces](../03-exo-petitesannonces/README.md), avec vos `Dockerfile` et votre `docker-compose.yml`. **Avant le premier commit**, créez un fichier `.gitignore` à la racine :
 
 ```
 node_modules/
@@ -63,7 +63,7 @@ Bon à savoir : GitHub empêche toujours l'auteur d'une Pull Request d'approuver
 
 **Résultat attendu** : GitHub refuse le push (`GH013: Repository rule violations found`). Annulez ensuite ce commit en local avec `git reset --hard origin/main`.
 
-> Vous compléterez cette règle plus tard : le linter obligatoire dans [exo-ci](../exo-ci/README.md), puis une exception pour le déploiement automatique, mise en place par l'enseignant, dans le [guide Argo CD](../argocd-guide/README.md).
+> Vous compléterez cette règle plus tard : le linter obligatoire dans [08-exo-ci](../08-exo-ci/README.md), puis une exception pour le déploiement automatique, mise en place par l'enseignant, dans le [guide Argo CD](../11-argocd-guide/README.md).
 
 ## 4. Créer le projet
 

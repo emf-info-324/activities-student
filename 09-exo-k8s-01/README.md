@@ -1,4 +1,4 @@
-# Exercice Kubernetes 1 — Premiers pas
+# 09 · Exercice Kubernetes 1 — Premiers pas
 
 **Sujet** (module **324**) : kubectl, Pod et Deployment
 
@@ -20,7 +20,7 @@
 | --- | --- | --- |
 | `<NAMESPACE>` | Votre namespace | Enseignant |
 | `<REGISTRE>` | Adresse du registre d'images | Enseignant |
-| `<EQUIPE>` | Nom court de votre équipe, le même que dans exo-ci | Vous |
+| `<EQUIPE>` | Nom court de votre équipe, le même que dans 08-exo-ci | Vous |
 | `<TAG>` | Tag de votre image mini-notes | Onglet *Actions* de votre dépôt |
 
 > Si vous partagez un namespace à plusieurs, ajoutez votre prénom aux noms des ressources, par exemple `mini-notes-lea`.
@@ -226,7 +226,7 @@ kubectl get deploy mini-notes -o wide
 kubectl delete -f deployment.yml
 ```
 
-Gardez le secret `acr-pull` : il sert dans [exo-k8s-02](../exo-k8s-02/README.md).
+Gardez le secret `acr-pull` : il sert dans [10-exo-k8s-02](../10-exo-k8s-02/README.md).
 
 ## Pour conclure (10 minutes)
 

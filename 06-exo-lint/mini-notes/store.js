@@ -3,7 +3,7 @@
  *
  * Par défaut, les notes sont écrites dans un fichier JSON (DATA_DIR/notes.json).
  * Si la variable d'environnement MYSQL_HOST est définie, elles sont enregistrées
- * dans une base MySQL. Ce second mode ne sert qu'à partir de l'exercice exo-k8s-02.
+ * dans une base MySQL. Ce second mode ne sert qu'à partir de l'exercice 10-exo-k8s-02.
  */
 const fs = require("fs");
 const path = require("path");

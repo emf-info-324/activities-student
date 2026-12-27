@@ -1,4 +1,4 @@
-# Exercice de rappel — Dockerfile et Docker Compose
+# 02 · Exercice de rappel — Dockerfile et Docker Compose
 
 **Sujet** (module **324**) : conteneuriser une petite application web
 
@@ -99,4 +99,4 @@ docker compose up --build
 
 > **Question 3.** Quelle est la différence entre `docker compose down` et `docker compose down -v` ?
 
-**Gardez ce dossier** : vous le réutiliserez dans [exo-git](../exo-git/README.md).
+**Gardez ce dossier** : vous le réutiliserez dans [07-exo-git](../07-exo-git/README.md).

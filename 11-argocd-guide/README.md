@@ -1,4 +1,4 @@
-# Guide — Déployer avec Argo CD depuis un dépôt privé
+# 11 · Guide — Déployer avec Argo CD depuis un dépôt privé
 
 **Sujet** (module **324**) : déploiement continu (CD) avec l'approche GitOps
 
@@ -24,7 +24,7 @@ flowchart LR
 
 ## Prérequis
 
-- Le dépôt mini-notes contient un dossier `k8s/` **sur `main`**, avec les manifests d'[exo-k8s-02](../exo-k8s-02/README.md) et leurs vraies valeurs
+- Le dépôt mini-notes contient un dossier `k8s/` **sur `main`**, avec les manifests d'[10-exo-k8s-02](../10-exo-k8s-02/README.md) et leurs vraies valeurs
 - Les secrets `acr-pull` et `mysql-secret` existent dans votre namespace. Ils ne sont **pas** dans Git
 
 ### Valeurs à remplacer
@@ -35,7 +35,7 @@ flowchart LR
 | Identifiant de l'équipe | `fd31-red` | Enseignant |
 | Projet Argo CD | `team-fd31-red-prod` | Enseignant |
 | `<NAMESPACE>` | `fd31-red-prod` | Enseignant |
-| `<EQUIPE>` et `<REGISTRE>` | Les mêmes que dans exo-ci | Vous, enseignant |
+| `<EQUIPE>` et `<REGISTRE>` | Les mêmes que dans 08-exo-ci | Vous, enseignant |
 
 ---
 
@@ -205,7 +205,7 @@ Dans une branche, ajoutez ce job à la fin de `.github/workflows/ci.yml` :
           git push origin main
 ```
 
-> ⚠️ **Boucle infinie.** Un push fait avec un token personnel relance les workflows. C'est la ligne `paths-ignore: ["k8s/**"]`, ajoutée dans exo-ci, qui l'évite. Vérifiez qu'elle est bien là.
+> ⚠️ **Boucle infinie.** Un push fait avec un token personnel relance les workflows. C'est la ligne `paths-ignore: ["k8s/**"]`, ajoutée dans 08-exo-ci, qui l'évite. Vérifiez qu'elle est bien là.
 
 ### 4.3 Tester la chaîne complète
 

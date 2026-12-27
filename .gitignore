@@ -2,7 +2,7 @@
 node_modules/
 
 # Données locales de mini-notes
-exo-docker/app/data/
+02-exo-docker/app/data/
 
 # Système et éditeurs
 .DS_Store

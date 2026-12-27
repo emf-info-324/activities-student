@@ -1,11 +1,11 @@
-# Exercice — Utiliser les Pull Requests de GitHub
+# 05 · Exercice — Utiliser les Pull Requests de GitHub
 **Sujet** (module **324**) : Github (Pull Request)
 
-**Ressources** : le dépôt du projet créé dans [exo-initrepo](../exo-initrepo/README.md)
+**Ressources** : le dépôt du projet créé dans [04-exo-initrepo](../04-exo-initrepo/README.md)
 
 **Modalité** : par groupe de projet, une issue par personne
 
-**Durée indicative** : 90 minutes
+**Durée indicative** : 75 minutes
 
 ---
 ## Objectifs
@@ -17,7 +17,7 @@
 ## Consigne
 Sur la base de l'application des petites annonces, réalisez les fonctionnalités décrites plus bas. Commencez par créer une **issue GitHub** pour chacune, dans votre dépôt, et ajoutez-la au projet. Répartissez-vous ensuite les issues.
 
-À deux, réalisez les issues 1 et 3. L'issue 2 devient un bonus.
+Les issues 1 et 3 sont obligatoires. L'issue 2 est un bonus, ou la part de la troisième personne si vous êtes trois.
 
 ---
 
@@ -135,4 +135,4 @@ En tant qu’utilisateur, je veux pouvoir trier les annonces par titre afin de l
 - [ ] Chaque personne a ouvert une Pull Request **et** en a relu une
 - [ ] L'application fonctionne toujours sur `main` avec toutes les fonctionnalités
 
-**Question.** Deux Pull Requests ont peut-être modifié le même fichier. Que s'est-il passé au second merge ? Vous approfondirez ce cas dans [exo-git](../exo-git/README.md).
+**Question.** Deux Pull Requests ont peut-être modifié le même fichier. Que s'est-il passé au second merge ? Vous approfondirez ce cas dans [07-exo-git](../07-exo-git/README.md).

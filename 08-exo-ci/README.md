@@ -1,8 +1,8 @@
-# Exercice — Intégration continue avec GitHub Actions
+# 08 · Exercice — Intégration continue avec GitHub Actions
 
 **Sujet** (module **324**) : linting et image Docker automatisés
 
-**Modalité** : par groupe de projet, dans le dépôt mini-notes créé dans [exo-git](../exo-git/README.md)
+**Modalité** : par groupe de projet, dans le dépôt mini-notes créé dans [07-exo-git](../07-exo-git/README.md)
 
 **Durée indicative** : 60 minutes, puis 30 minutes de transfert au projet
 
@@ -76,7 +76,7 @@ Poussez la branche et ouvrez une Pull Request. Le job `lint` apparaît en bas de
 
 ## Étape 2 — Rendre le linter obligatoire (5 minutes)
 
-Dans **Settings → Rules → Rulesets**, créez une règle pour `main` si elle n'existe pas (voir [exo-initrepo](../exo-initrepo/README.md)). Activez **Require status checks to pass** et ajoutez le check `lint`.
+Dans **Settings → Rules → Rulesets**, créez une règle pour `main` si elle n'existe pas (voir [04-exo-initrepo](../04-exo-initrepo/README.md)). Activez **Require status checks to pass** et ajoutez le check `lint`.
 
 **Résultat attendu** : une Pull Request avec un linter rouge ne peut plus être mergée.
 
@@ -120,7 +120,7 @@ env:
 
 Mergez la Pull Request et suivez l'exécution dans l'onglet **Actions**.
 
-**Résultat attendu** : les deux jobs sont verts. Notez le tag de l'image, sept caractères comme `a1b2c3d` : vous en aurez besoin dans exo-k8s-01.
+**Résultat attendu** : les deux jobs sont verts. Notez le tag de l'image, sept caractères comme `a1b2c3d` : vous en aurez besoin dans 09-exo-k8s-01.
 
 > **Question 2.** Pourquoi utiliser le hash du commit comme tag, plutôt que `latest` ? Pensez à ce que vous feriez si la nouvelle version plantait en production.
 

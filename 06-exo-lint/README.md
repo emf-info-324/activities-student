@@ -1,4 +1,4 @@
-# Exercice — Linting avec ESLint
+# 06 · Exercice — Linting avec ESLint
 
 **Sujet** (module **324**) : analyse statique du code
 
@@ -96,7 +96,7 @@ curl -d "text=" http://localhost:3000/notes
 2. Pourquoi `--fix` n'a-t-il pas corrigé ces deux-là ?
 3. Votre test à la main du point 1 aurait-il suffi à trouver les deux ?
 
-**Gardez votre version corrigée** : elle sert de point de départ à [exo-git](../exo-git/README.md).
+**Gardez votre version corrigée** : elle sert de point de départ à [07-exo-git](../07-exo-git/README.md).
 
 ---
 

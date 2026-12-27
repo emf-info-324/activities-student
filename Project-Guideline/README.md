@@ -52,7 +52,7 @@ Le dépôt GitHub est créé dans l'organisation de la classe.
 - **Pull Request obligatoire** vers `main`, liée à son issue (`Closes #42`)
 - **Revue de code obligatoire** par une autre personne avant chaque merge
 
-> **Seule exception** : la CI peut écrire directement sur `main` le nouveau tag de l'image dans `k8s/`. L'accès est mis en place par l'enseignant (voir le [guide Argo CD](../argocd-guide/README.md)).
+> **Seule exception** : la CI peut écrire directement sur `main` le nouveau tag de l'image dans `k8s/`. L'accès est mis en place par l'enseignant (voir le [guide Argo CD](../11-argocd-guide/README.md)).
 
 ---
 
@@ -75,7 +75,7 @@ Au minimum, un workflow qui se déclenche au **merge sur `main`** et qui réalis
 - Manifests Kubernetes **versionnés dans le dépôt Git**
 - Aucun changement manuel dans le cluster *(hormis la création préalable des secrets)*
 - Données de la base **persistantes** (PVC avec la storageClass du cluster)
-- Application publiée avec une **HTTPRoute**, en **HTTPS** (voir [exo-k8s-02](../exo-k8s-02/README.md))
+- Application publiée avec une **HTTPRoute**, en **HTTPS** (voir [10-exo-k8s-02](../10-exo-k8s-02/README.md))
 
 ---
 

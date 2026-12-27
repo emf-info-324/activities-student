@@ -1,4 +1,4 @@
-# Exercice — Git en équipe
+# 07 · Exercice — Git en équipe
 
 **Sujet** (module **324**) : branches, conflits et annulation de changements
 
@@ -22,14 +22,14 @@ Elle y dépose le résultat des exercices précédents :
 
 ```
 .
-├── app/                  version corrigée de exo-lint
-├── Dockerfile            de exo-docker
-├── docker-compose.yml    de exo-docker
-├── .dockerignore         de exo-docker
+├── app/                  version corrigée de 06-exo-lint
+├── Dockerfile            de 02-exo-docker
+├── docker-compose.yml    de 02-exo-docker
+├── .dockerignore         de 02-exo-docker
 └── .gitignore            à créer, avec node_modules/ et data/
 ```
 
-Les autres clonent le dépôt. Il servira aussi dans [exo-ci](../exo-ci/README.md), les exercices Kubernetes et le [guide Argo CD](../argocd-guide/README.md).
+Les autres clonent le dépôt. Il servira aussi dans [08-exo-ci](../08-exo-ci/README.md), les exercices Kubernetes et le [guide Argo CD](../11-argocd-guide/README.md).
 
 > `node_modules/` ne doit **jamais** apparaître sur GitHub. S'il y est déjà : `git rm -r --cached app/node_modules`, puis un commit.
 

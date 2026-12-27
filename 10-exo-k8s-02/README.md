@@ -1,4 +1,4 @@
-# Exercice Kubernetes 2 — Persistance, configuration et accès HTTPS
+# 10 · Exercice Kubernetes 2 — Persistance, configuration et accès HTTPS
 
 **Sujet** (module **324**) : déployer mini-notes avec sa base de données et la publier en HTTPS
 
@@ -23,8 +23,8 @@ L'exercice est progressif : l'étape 1 est **volontairement incomplète**, pour 
 
 ## Prérequis
 
-- [exo-k8s-01](../exo-k8s-01/README.md) terminé : `kubectl` fonctionne et le secret `acr-pull` existe dans votre namespace
-- l'image de mini-notes sur le registre ([exo-ci](../exo-ci/README.md))
+- [09-exo-k8s-01](../09-exo-k8s-01/README.md) terminé : `kubectl` fonctionne et le secret `acr-pull` existe dans votre namespace
+- l'image de mini-notes sur le registre ([08-exo-ci](../08-exo-ci/README.md))
 
 ### Valeurs à remplacer
 
@@ -32,7 +32,7 @@ Les manifests contiennent des valeurs entre `< >`. Notez les vôtres ici avant d
 
 | Valeur | Signification | Où la trouver |
 | --- | --- | --- |
-| `<REGISTRE>` | Adresse du registre d'images | Enseignant, la même que dans exo-ci |
+| `<REGISTRE>` | Adresse du registre d'images | Enseignant, la même que dans 08-exo-ci |
 | `<TAG>` | Tag de votre image | Onglet *Actions* de votre dépôt |
 | `<NAMESPACE>` | Namespace de votre équipe | Enseignant |
 | `<EQUIPE>` | Nom court de votre équipe, en minuscules, par exemple `fd31-red` | Vous |
@@ -78,7 +78,7 @@ spec:
         app: mini-notes
     spec:
       imagePullSecrets:
-        - name: acr-pull # accès au registre privé, créé dans exo-k8s-01
+        - name: acr-pull # accès au registre privé, créé dans 09-exo-k8s-01
       containers:
         - name: mini-notes
           image: <REGISTRE>/mini-notes-<EQUIPE>:<TAG>
@@ -580,7 +580,7 @@ Avec `API_ENDPOINT = ''`, le frontend appelle alors `/annonces/read` sur son pro
 
 ## Nettoyage
 
-Gardez votre déploiement : il sert dans le [guide Argo CD](../argocd-guide/README.md). Quand vous n'en aurez plus besoin, depuis le dossier `k8s/` :
+Gardez votre déploiement : il sert dans le [guide Argo CD](../11-argocd-guide/README.md). Quand vous n'en aurez plus besoin, depuis le dossier `k8s/` :
 
 ```bash
 kubectl delete -f .

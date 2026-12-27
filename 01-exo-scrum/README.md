@@ -1,4 +1,4 @@
-# Exercice de rappel — Scrum
+# 01 · Exercice de rappel — Scrum
 **Sujet** (module **324**) : EPIC / User Stories / Definition Of Done (réactivation)
 
 **Ressources** : Les présentations du module 306
