@@ -1,4 +1,4 @@
-<img width="875" height="597" alt="image" src="https://github.com/user-attachments/assets/ead1bbe3-9e7a-445e-9469-06c9b3c91ff4" /># Project Guideline – Module 324
+# Project Guideline – Module 324
 
 ## 1. Contexte du projet
 
